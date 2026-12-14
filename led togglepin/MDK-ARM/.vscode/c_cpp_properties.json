@@ -3,19 +3,19 @@
         {
             "name": "led togglepin",
             "includePath": [
-                "d:\\fteertos\\led togglepin\\Core\\Inc",
-                "d:\\fteertos\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Inc",
-                "d:\\fteertos\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Inc\\Legacy",
-                "d:\\fteertos\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\include",
-                "d:\\fteertos\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\CMSIS_RTOS_V2",
-                "d:\\fteertos\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\RVDS\\ARM_CM3",
-                "d:\\fteertos\\led togglepin\\Drivers\\CMSIS\\Device\\ST\\STM32F1xx\\Include",
-                "d:\\fteertos\\led togglepin\\Drivers\\CMSIS\\Include",
-                "d:\\fteertos\\led togglepin\\MDK-ARM",
-                "d:\\fteertos\\led togglepin\\Core\\Src",
-                "d:\\fteertos\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Src",
-                "d:\\fteertos\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source",
-                "d:\\fteertos\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\MemMang"
+                "d:\\repository-RM-tasks\\led togglepin\\Core\\Inc",
+                "d:\\repository-RM-tasks\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Inc",
+                "d:\\repository-RM-tasks\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Inc\\Legacy",
+                "d:\\repository-RM-tasks\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\include",
+                "d:\\repository-RM-tasks\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\CMSIS_RTOS_V2",
+                "d:\\repository-RM-tasks\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\RVDS\\ARM_CM3",
+                "d:\\repository-RM-tasks\\led togglepin\\Drivers\\CMSIS\\Device\\ST\\STM32F1xx\\Include",
+                "d:\\repository-RM-tasks\\led togglepin\\Drivers\\CMSIS\\Include",
+                "d:\\repository-RM-tasks\\led togglepin\\MDK-ARM",
+                "d:\\repository-RM-tasks\\led togglepin\\Core\\Src",
+                "d:\\repository-RM-tasks\\led togglepin\\Drivers\\STM32F1xx_HAL_Driver\\Src",
+                "d:\\repository-RM-tasks\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source",
+                "d:\\repository-RM-tasks\\led togglepin\\Middlewares\\Third_Party\\FreeRTOS\\Source\\portable\\MemMang"
             ],
             "defines": [
                 "USE_HAL_DRIVER",
