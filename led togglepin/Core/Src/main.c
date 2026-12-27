@@ -23,11 +23,21 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "stdio.h"
+#include "string.h"
+#include "CRC8_CRC16.h"
+#include "FreeRTOS.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+typedef struct msg{
+   uint8_t rx_data[20];
+   uint8_t len;
+}msg;
+typedef union float_byte{
+  float f;
+  uint8_t byte[4];
+} float_byte;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -44,6 +54,7 @@
 /* Private variables ---------------------------------------------------------*/
 UART_HandleTypeDef huart1;
 DMA_HandleTypeDef hdma_usart1_tx;
+DMA_HandleTypeDef hdma_usart1_rx;
 
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
@@ -56,15 +67,28 @@ const osThreadAttr_t defaultTask_attributes = {
 osThreadId_t myTask02Handle;
 const osThreadAttr_t myTask02_attributes = {
   .name = "myTask02",
-  .stack_size = 256 * 4,
+  .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for myTask03 */
+osThreadId_t myTask03Handle;
+const osThreadAttr_t myTask03_attributes = {
+  .name = "myTask03",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityAboveNormal,
+};
+/* Definitions for myQueue01 */
+osMessageQueueId_t myQueue01Handle;
+const osMessageQueueAttr_t myQueue01_attributes = {
+  .name = "myQueue01"
 };
 /* USER CODE BEGIN PV */
 uint16_t count;
-uint32_t time;
-uint32_t start_time;
-uint32_t stop_time;
-char tx_buf[32];
+
+float start_time;
+float stop_time;
+char tx_buf[64];
+uint8_t rx_buf[64];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -74,6 +98,7 @@ static void MX_DMA_Init(void);
 static void MX_USART1_UART_Init(void);
 void StartDefaultTask(void *argument);
 void StartTask02(void *argument);
+void StartTask03(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -85,6 +110,14 @@ int fputc(int ch, FILE *f){
 		HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 100);
 		return ch;
 	}
+  void hex_to_float(int i,float_byte * object,uint8_t data_in[])
+{
+  for(int j=0;j<4;i++,j++)
+  {
+    object->byte[j]=data_in[i];
+
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -119,7 +152,7 @@ int main(void)
   MX_DMA_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-
+   HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -137,6 +170,10 @@ int main(void)
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
+  /* Create the queue(s) */
+  /* creation of myQueue01 */
+  myQueue01Handle = osMessageQueueNew (4, sizeof(msg *), &myQueue01_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -147,6 +184,9 @@ int main(void)
 
   /* creation of myTask02 */
   myTask02Handle = osThreadNew(StartTask02, NULL, &myTask02_attributes);
+
+  /* creation of myTask03 */
+  myTask03Handle = osThreadNew(StartTask03, NULL, &myTask03_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -257,6 +297,9 @@ static void MX_DMA_Init(void)
   /* DMA1_Channel4_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA1_Channel4_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(DMA1_Channel4_IRQn);
+  /* DMA1_Channel5_IRQn interrupt configuration */
+  HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
 
 }
 
@@ -292,7 +335,18 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+  if(huart==&huart1)
+  {
+    msg* uart_message=pvPortMalloc(sizeof(*uart_message));
+		
+    uart_message->len=Size;
+    memcpy(&uart_message,rx_buf,Size);
+    osMessageQueuePut(myQueue01Handle,uart_message,0,0);
+		HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
+  }
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_StartDefaultTask */
@@ -331,15 +385,50 @@ void StartTask02(void *argument)
   {
     
     if(count==2)start_time=xTaskGetTickCount();
+		osDelay(100);
     if (count==12)
     {
       stop_time=xTaskGetTickCount();
-      uint32_t period=(stop_time-start_time)/5;
-		  sprintf(tx_buf,"period=%d\r\n",period);
+      float period=(stop_time-start_time)/5000;
+		  sprintf(tx_buf,"period=%fs\r\n",period);
 			HAL_UART_Transmit_DMA(&huart1,(const uint8_t *)tx_buf,sizeof(tx_buf));
+			memset(tx_buf,0,TX_BUFFER_SIZE);
+		  osDelay(100);
     }
   }
   /* USER CODE END StartTask02 */
+}
+
+/* USER CODE BEGIN Header_StartTask03 */
+/**
+* @brief Function implementing the myTask03 thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTask03 */
+void StartTask03(void *argument)
+{
+  /* USER CODE BEGIN StartTask03 */
+  /* Infinite loop */
+  for(;;)
+  {
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
+		msg received_data;
+    osMessageQueueGet(myQueue01Handle,&received_data,0,osWaitForever);
+    if(received_data.len<20) continue;
+    if(received_data.rx_data[0]!=0xAA||received_data.rx_data[1]!=0x55||received_data.rx_data[2]!= 0x01) continue;
+    if(received_data.rx_data[18]!=0x0D||received_data.rx_data[19]!=0x0A) continue;
+    uint8_t length=received_data.rx_data[3];
+    if(verify_CRC16_check_sum(received_data.rx_data,length-2)==0) continue;
+    float_byte speed,position,current;
+    hex_to_float(4,&speed,received_data.rx_data);
+    hex_to_float(8,&position,received_data.rx_data);
+    hex_to_float(12,&current,received_data.rx_data);
+    sprintf(tx_buf,"speed=%f rpm,position=%f degree,current=%f A\r\n",speed.f,position.f,current.f);
+    HAL_UART_Transmit_DMA(&huart1,(const uint8_t*)tx_buf,sizeof(tx_buf));
+    vPortFree(&received_data);//这里能正确销毁内存吗？
+  }
+  /* USER CODE END StartTask03 */
 }
 
 /**
