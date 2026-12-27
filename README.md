@@ -1,6 +1,7 @@
 # RM-tasks
+```text
 .
-|——main——led togglepin #任务要求一
-|    |——README.md
-|
-|——branch1——led togglepin #完整任务
+├── main/                  # led toggle pin，任务要求一
+│   └── README.md
+└── branch1/               # led toggle pin，完整任务
+```
