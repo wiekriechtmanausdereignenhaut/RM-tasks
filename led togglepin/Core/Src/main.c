@@ -339,11 +339,10 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
   if(huart==&huart1)
   {
-    msg* uart_message=pvPortMalloc(sizeof(*uart_message));
-		
-    uart_message->len=Size;
-    memcpy(&uart_message,rx_buf,Size);
-    osMessageQueuePut(myQueue01Handle,uart_message,0,0);
+    msg uart_message;
+    uart_message.len=(uint8_t)Size;
+    memcpy(uart_message.rx_data,rx_buf,Size);
+    osMessageQueuePut(myQueue01Handle,&uart_message,0,0);
 		HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
   }
 }
@@ -383,9 +382,8 @@ void StartTask02(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    
+    osDelay(100);
     if(count==2)start_time=xTaskGetTickCount();
-		osDelay(100);
     if (count==12)
     {
       stop_time=xTaskGetTickCount();
@@ -393,7 +391,7 @@ void StartTask02(void *argument)
 		  sprintf(tx_buf,"period=%fs\r\n",period);
 			HAL_UART_Transmit_DMA(&huart1,(const uint8_t *)tx_buf,sizeof(tx_buf));
 			memset(tx_buf,0,TX_BUFFER_SIZE);
-		  osDelay(100);
+		  
     }
   }
   /* USER CODE END StartTask02 */
@@ -412,8 +410,7 @@ void StartTask03(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
-		msg received_data;
+    msg received_data;
     osMessageQueueGet(myQueue01Handle,&received_data,0,osWaitForever);
     if(received_data.len<20) continue;
     if(received_data.rx_data[0]!=0xAA||received_data.rx_data[1]!=0x55||received_data.rx_data[2]!= 0x01) continue;
@@ -425,8 +422,9 @@ void StartTask03(void *argument)
     hex_to_float(8,&position,received_data.rx_data);
     hex_to_float(12,&current,received_data.rx_data);
     sprintf(tx_buf,"speed=%f rpm,position=%f degree,current=%f A\r\n",speed.f,position.f,current.f);
-    HAL_UART_Transmit_DMA(&huart1,(const uint8_t*)tx_buf,sizeof(tx_buf));
-    vPortFree(&received_data);//这里能正确销毁内存吗？
+    HAL_UART_Transmit_DMA(&huart1,(const uint8_t*)tx_buf,strlen(tx_buf));
+		osDelay(100);
+    
   }
   /* USER CODE END StartTask03 */
 }
