@@ -42,8 +42,7 @@ typedef union float_byte{
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define TX_BUFFER_SIZE  64//DMA发送缓冲(结合sprintf)
-#define RX_BUFFER_SIZE  64//DMA接收缓冲区
+#define RX_BUFFER_SIZE 64
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -87,7 +86,8 @@ uint16_t count;
 
 float start_time;
 float stop_time;
-char tx_buf[64];
+char tx_buf[128];
+char tx_buf_1[64];
 uint8_t rx_buf[64];
 /* USER CODE END PV */
 
@@ -106,10 +106,6 @@ void StartTask03(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-int fputc(int ch, FILE *f){
-		HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 100);
-		return ch;
-	}
   void hex_to_float(int i,float_byte * object,uint8_t data_in[])
 {
   for(int j=0;j<4;i++,j++)
@@ -172,7 +168,7 @@ int main(void)
 
   /* Create the queue(s) */
   /* creation of myQueue01 */
-  myQueue01Handle = osMessageQueueNew (4, sizeof(msg *), &myQueue01_attributes);
+  myQueue01Handle = osMessageQueueNew (4, sizeof(msg), &myQueue01_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -340,7 +336,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
   if(huart==&huart1)
   {
     msg uart_message;
-    uart_message.len=(uint8_t)Size;
+    uart_message.len=Size;
     memcpy(uart_message.rx_data,rx_buf,Size);
     osMessageQueuePut(myQueue01Handle,&uart_message,0,0);
 		HAL_UARTEx_ReceiveToIdle_DMA(&huart1,rx_buf,RX_BUFFER_SIZE);
@@ -379,19 +375,19 @@ void StartDefaultTask(void *argument)
 void StartTask02(void *argument)
 {
   /* USER CODE BEGIN StartTask02 */
+	static uint8_t sent=1;
   /* Infinite loop */
   for(;;)
   {
     osDelay(100);
     if(count==2)start_time=xTaskGetTickCount();
-    if (count==12)
+    if (count==12&&sent==1)
     {
       stop_time=xTaskGetTickCount();
       float period=(stop_time-start_time)/5000;
-		  sprintf(tx_buf,"period=%fs\r\n",period);
-			HAL_UART_Transmit_DMA(&huart1,(const uint8_t *)tx_buf,sizeof(tx_buf));
-			memset(tx_buf,0,TX_BUFFER_SIZE);
-		  
+		  sprintf(tx_buf_1,"period=%fs\r\n",period);
+			HAL_UART_Transmit_DMA(&huart1,(const uint8_t *)tx_buf_1,strlen(tx_buf_1));
+			sent=0;
     }
   }
   /* USER CODE END StartTask02 */
@@ -414,9 +410,9 @@ void StartTask03(void *argument)
     osMessageQueueGet(myQueue01Handle,&received_data,0,osWaitForever);
     if(received_data.len<20) continue;
     if(received_data.rx_data[0]!=0xAA||received_data.rx_data[1]!=0x55||received_data.rx_data[2]!= 0x01) continue;
-    if(received_data.rx_data[18]!=0x0D||received_data.rx_data[19]!=0x0A) continue;
+    if(received_data.rx_data[received_data.len-2]!=0x0D||received_data.rx_data[received_data.len-1]!=0x0A) continue;
     uint8_t length=received_data.rx_data[3];
-    if(verify_CRC16_check_sum(received_data.rx_data,length-2)==0) continue;
+    if(verify_CRC16_check_sum(received_data.rx_data,length+6)==0) continue;
     float_byte speed,position,current;
     hex_to_float(4,&speed,received_data.rx_data);
     hex_to_float(8,&position,received_data.rx_data);
